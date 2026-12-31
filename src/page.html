@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sound Plate</title>
+<style>
+:root{color-scheme:dark;--bg:#090a0c;--pan:#121417;--line:#272b30;--ink:#e9e6e0;--dim:#9a9c9f;--acc:#e3b877;--bad:#ff9a86}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 336px;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+main{position:relative;min-width:0;min-height:0}canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+.top{position:absolute;left:20px;top:16px;display:flex;gap:14px;align-items:center}
+#now{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #000}
+.foot{position:absolute;left:20px;bottom:14px;color:var(--dim);font-size:12px;display:flex;gap:14px;pointer-events:none}
+#stats{position:absolute;left:20px;top:64px;margin:0;width:270px;background:#121417e0;border-radius:8px;padding:10px 14px;font-size:13px}#stats div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}dt{color:var(--dim)}dd{margin:0;font-variant-numeric:tabular-nums}
+#empty,#fatal{position:absolute;inset:0;margin:auto;height:max-content;width:min(360px,80%);text-align:center;color:var(--dim);pointer-events:none}#fatal{color:var(--bad);font-size:16px}
+aside{background:var(--pan);border-left:1px solid var(--line);overflow-y:auto;padding:4px 18px 20px;scrollbar-width:thin}
+section{padding:14px 0 16px;border-bottom:1px solid var(--line)}section:last-child{border:0}
+h2{font-size:15px;font-weight:600;margin:0 0 10px}
+.r{display:grid;grid-template-columns:112px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:32px}.r.w{grid-template-columns:112px minmax(0,1fr)}.r output{min-width:52px;text-align:right;font-variant-numeric:tabular-nums;color:var(--dim);font-size:13px}
+label{color:var(--ink)}input[type=range]{width:100%;accent-color:var(--acc);margin:0}
+select,input[type=number]{width:100%;height:30px;background:#1b1e22;color:var(--ink);border:1px solid #33383e;border-radius:6px;padding:0 8px;font:inherit;font-size:13px}
+button,.btn{height:32px;padding:0 12px;border-radius:6px;border:1px solid #383d44;background:#1f2327;color:var(--ink);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.btn:hover{background:#2a2f35}button[aria-pressed=true]{background:#3a3226;border-color:var(--acc);color:#ffe3b8}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.btn:focus-within{outline:2px solid var(--acc)}
+.go{background:var(--acc);border-color:var(--acc);color:#1d1508;font-weight:600;flex:1}.go:hover{background:#f0c88c}
+.row{display:flex;gap:8px;margin:8px 0}.row>*{flex:1}.seg{display:flex}.seg button{flex:1;border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:6px 0 0 6px;margin:0}.seg button:last-child{border-radius:0 6px 6px 0}.seg button[aria-pressed=true]{z-index:1}
+p{margin:8px 0;color:var(--dim);font-size:13px}.pair{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;color:var(--dim)}
+audio{width:100%;height:36px;margin-top:8px}.btn input{position:absolute;opacity:0;width:1px;height:1px}
+#msg{min-height:0;overflow-wrap:anywhere}#msg.bad{color:var(--bad)}progress{width:100%;height:6px;accent-color:var(--acc)}#songname{overflow-wrap:anywhere}
+@media(max-width:760px){body{grid-template-columns:1fr;grid-template-rows:55vh 1fr;height:auto;min-height:100vh}aside{border:0;border-top:1px solid var(--line)}}
+</style></head><body>
+<main><canvas id="view" aria-label="Vibrating plate with sand. Drag to turn, scroll to zoom."></canvas>
+<div class="top"><div class="seg"><button data-view="plate" aria-pressed="true">Plate</button><button data-view="body" aria-pressed="false">3D body</button></div><div id="now"></div></div>
+<dl id="stats" hidden></dl><div id="empty" hidden>No body yet. Set it up under 3D body on the right, then press Build body.</div><div id="fatal" hidden></div>
+<div class="foot"><span id="gpu"></span><span id="fps"></span><span>Drag to turn, scroll to zoom, double-click for top view</span></div></main>
+<aside>
+<section><h2>Sound</h2>
+<div class="seg"><button data-src="tone">Tone</button><button data-src="song">Song</button><button data-src="mic">Mic</button><button data-src="pc">PC sound</button></div>
+<div id="p_tone"><div class="r" style="margin-top:8px"><label for="freq">Frequency</label><input id="freq" type="range" min="5.3" max="13.96" step="0.002"><input id="freqv" type="number" min="20" max="16000" aria-label="Frequency in hertz" style="width:76px"></div>
+<div class="row"><button id="prev">Previous pattern</button><button id="next">Next pattern</button></div><div class="row"><button id="hear" aria-pressed="false">Hear tone</button><button id="sweep" aria-pressed="false">Sweep slowly</button></div><p id="near"></p></div>
+<div id="p_song" hidden><div class="row"><label class="btn">Choose a song<input type="file" id="file" accept="audio/*,.mp3,.wav,.flac,.m4a,.ogg"></label></div><p id="songname">Or drop an audio file anywhere on this window.</p><audio id="player" controls hidden></audio></div>
+<div id="p_mic" hidden><div class="row"><button id="micgo">Start listening</button></div></div>
+<div id="p_pc" hidden><p>For music playing in another app. Choose your entire screen, then turn on system audio sharing.</p><div class="row"><button id="pcgo">Share PC sound</button></div></div>
+<div id="p_mix" hidden><div class="r"><label for="tones">Notes at once</label><input id="tones" type="range" min="1" max="4" step="1"><output id="tonesv"></output></div>
+<div class="r"><label for="oct">Raise pitch</label><input id="oct" type="range" min="0" max="3" step="1"><output id="octv"></output></div>
+<div class="r"><label for="react">Reaction</label><input id="react" type="range" min="0" max="1" step="0.05"><output id="reactv"></output></div><p>Higher pitch draws finer patterns. It changes only the sand, not what you hear.</p></div>
+<p id="msg" role="status"></p></section>
+<section><h2>Plate</h2>
+<div class="r w"><label for="shape">Shape</label><select id="shape"><option value="square">Square</option><option value="round">Round</option></select></div>
+<div class="r"><label for="size">Size</label><input id="size" type="range" min="2" max="8" step="0.5"><output id="sizev"></output></div>
+<div class="r w"><label for="metal">Metal</label><select id="metal"><option value="steel">Steel</option><option value="aluminium">Aluminium</option><option value="brass">Brass</option></select></div>
+<div class="r"><label for="thick">Thickness</label><input id="thick" type="range" min="0.1" max="1" step="0.05"><output id="thickv"></output></div>
+<div class="r w"><label for="at">Shaken at</label><select id="at"><option value="centre">Centre</option><option value="edge">Edge</option><option value="corner">Corner</option><option value="off">Off centre</option></select></div></section>
+<section><h2>Sand</h2>
+<div class="r w"><label for="grains">Grains</label><select id="grains"><option value="250000">250,000</option><option value="1000000">1 million</option><option value="2000000">2 million</option><option value="4000000">4 million</option><option value="8000000">8 million</option></select></div>
+<div class="r"><label for="drive">Shake strength</label><input id="drive" type="range" min="0.2" max="2.5" step="0.1"><output id="drivev"></output></div>
+<div class="r w"><label for="glow">Show vibration</label><input type="checkbox" id="glow" checked style="justify-self:start;accent-color:var(--acc)"></div><div class="row"><button id="scatter">Scatter sand again</button></div></section>
+<section><h2>3D body</h2>
+<div class="r w"><label for="kind">Kind</label><select id="kind"><option value="stack">Stacked patterns</option><option value="relief">Raised tile</option></select></div>
+<div class="r w"><label for="made">Shaped by</label><select id="made"><option value="sand">Sand grains</option><option value="smooth">Smooth calculation</option></select></div>
+<div id="k_stack"><div class="r w"><label for="from">Layers follow</label><select id="from"><option value="song">The song</option><option value="sweep">A rising tone</option></select></div>
+<div class="r w" id="r_song"><span>Seconds</span><div class="pair"><input id="t1" type="number" min="0" aria-label="Start second"><span>to</span><input id="t2" type="number" min="1" aria-label="End second"></div></div>
+<div class="r w" id="r_sweep"><span>Hertz</span><div class="pair"><input id="f1" type="number" aria-label="Bottom frequency"><span>to</span><input id="f2" type="number" aria-label="Top frequency"></div></div>
+<div class="r"><label for="height">Height</label><input id="height" type="range" min="1" max="8" step="0.5"><output id="heightv"></output></div>
+<div class="r w"><label for="outline">Outline</label><select id="outline"><option value="square">Same as plate</option><option value="round">Column</option><option value="dome">Dome</option></select></div>
+<div class="r"><label for="fill">Solid share</label><input id="fill" type="range" min="0.15" max="0.6" step="0.01"><output id="fillv"></output></div>
+<div class="r"><label for="smooth">Blend layers</label><input id="smooth" type="range" min="0" max="5" step="0.1"><output id="smoothv"></output></div>
+<div class="r"><label for="base">Base plate</label><input id="base" type="range" min="0" max="5" step="0.5"><output id="basev"></output></div>
+<div class="r w"><label for="cell">Detail</label><select id="cell"><option value="fine">Fine</option><option value="draft">Draft, smaller file</option></select></div></div>
+<div id="k_relief" hidden><div class="r"><label for="relief">Pattern height</label><input id="relief" type="range" min="0.6" max="10" step="0.2"><output id="reliefv"></output></div>
+<div class="r"><label for="tile">Tile thickness</label><input id="tile" type="range" min="0.8" max="5" step="0.2"><output id="tilev"></output></div></div>
+<div id="prog" hidden><p id="progt"></p><progress id="bar" max="1"></progress></div>
+<div class="row"><button id="build" class="go">Build body</button><button id="save" disabled>Save STL</button></div></section>
+</aside>
+<script>
+/*CODE*/
+</script></body></html>
